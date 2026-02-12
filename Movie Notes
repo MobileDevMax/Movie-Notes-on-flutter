@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(MovieNotesApp());
+
+class MovieNotesApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Movie Notes',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: MovieListScreen(),
+    );
+  }
+}
+
+class Movie {
+  String title;
+  double rating; 
+  String review;
+
+  Movie({required this.title, this.rating = 0.0, this.review = ''});
+}
+
+class MovieListScreen extends StatefulWidget {
+  @override
+  _MovieListScreenState createState() => _MovieListScreenState();
+}
+
+class _MovieListScreenState extends State<MovieListScreen> {
+  List<Movie> movies = [];
+
+  void _addMovie() async {
+    final newMovie = await Navigator.push<Movie>(
+      context,
+      MaterialPageRoute(builder: (context) => AddEditMovieScreen()),
+    );
+    if (newMovie != null) {
+      setState(() {
+        movies.add(newMovie);
+      });
+    }
+  }
+
+  void _editMovie(int index) async {
+    final updatedMovie = await Navigator.push<Movie>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditMovieScreen(movie: movies[index]),
+      ),
+    );
+    if (updatedMovie != null) {
+      setState(() {
+        movies[index] = updatedMovie;
+      });
+    }
+  }
+
+  void _deleteMovie(int index) {
+    setState(() {
+      movies.removeAt(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('My Movie Notes'),
+      ),
+      body: ListView.builder(
+        itemCount: movies.length,
+        itemBuilder: (context, index) {
+          final movie = movies[index];
+          return ListTile(
+            title: Text(movie.title),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Rating: ${movie.rating.toString()} / 5'),
+                Text('Review: ${movie.review}'),
+              ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.edit),
+                  onPressed: () => _editMovie(index),
+                ),
+                IconButton(
+                  icon: Icon(Icons.delete),
+                  onPressed: () => _deleteMovie(index),
+                ),
+              ],
+            ),
+            onTap: () => _editMovie(index),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addMovie,
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddEditMovieScreen extends StatefulWidget {
+  final Movie? movie;
+
+  AddEditMovieScreen({this.movie});
+
+  @override
+  _AddEditMovieScreenState createState() => _AddEditMovieScreenState();
+}
+
+class _AddEditMovieScreenState extends State<AddEditMovieScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late String _title;
+  double _rating = 0.0;
+  late String _review;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.movie != null) {
+      _title = widget.movie!.title;
+      _rating = widget.movie!.rating;
+      _review = widget.movie!.review;
+    } else {
+      _title = '';
+      _review = '';
+    }
+  }
+
+  void _save() {
+    if (_formKey.currentState!.validate()) {
+      _formKey.currentState!.save();
+      final movie = Movie(
+        title: _title,
+        rating: _rating,
+        review: _review,
+      );
+      Navigator.pop(context, movie);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.movie == null ? 'Add Movie' : 'Edit Movie'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                initialValue: _title,
+                decoration: InputDecoration(labelText: 'Movie Title'),
+                validator: (value) => value == null || value.isEmpty ? 'Please enter a title' : null,
+                onSaved: (value) => _title = value!,
+              ),
+              SizedBox(height: 16),
+              Text('Rating: ${_rating.toString()} / 5'),
+              Slider(
+                value: _rating,
+                min: 0,
+                max: 5,
+                divisions: 10,
+                label: _rating.toString(),
+                onChanged: (value) {
+                  setState(() {
+                    _rating = value;
+                  });
+                },
+              ),
+              SizedBox(height: 16),
+              TextFormField(
+                initialValue: _review,
+                decoration: InputDecoration(labelText: 'Review'),
+                maxLines: 3,
+                onSaved: (value) => _review = value ?? '',
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _save,
+                child: Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
